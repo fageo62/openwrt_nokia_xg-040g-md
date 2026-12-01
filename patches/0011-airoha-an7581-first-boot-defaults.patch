@@ -5,19 +5,17 @@ Subject: [PATCH] airoha: an7581: first-boot defaults
 
 One uci-defaults script that overrides the stock configuration on first boot
 (and again after a factory reset):
- - WAN: PPPoE over VLAN 10 on the PON port (pon0.10), no wan6 interface
  - LAN 192.168.100.1/24, IPv6 prefix assignment length 64, no ULA prefix
  - DHCPv4 pool 100-249 (start 100, limit 150), 30 minute leases
  - DHCPv6, router advertisements and the NDP proxy disabled on LAN
- - timezone Asia/Shanghai, 24-hour clock, NTP ntp.aliyun.com / ntp1.aliyun.com
-   only (not the servers the ISP hands out by DHCP)
- - LuCI in Simplified Chinese with the Bootstrap theme
+ - timezone Europe/Moscow, 24-hour clock, pool.ntp.org / msk-ix NTP
+ - LuCI in Russian with the Bootstrap theme
  - Dropbear listens on the LAN only
  - flow offloading including hardware (PPE) offloading, and fullcone NAT on
    globally and on every masquerading zone
 ---
- .../etc/uci-defaults/99-custom-defaults       | 74 +++++++++++++++++++
- 1 file changed, 74 insertions(+)
+ .../etc/uci-defaults/99-custom-defaults       | 72 +++++++++++++++++++
+ 1 file changed, 72 insertions(+)
  create mode 100755 target/linux/airoha/an7581/base-files/etc/uci-defaults/99-custom-defaults
 
 diff --git a/target/linux/airoha/an7581/base-files/etc/uci-defaults/99-custom-defaults b/target/linux/airoha/an7581/base-files/etc/uci-defaults/99-custom-defaults
@@ -25,7 +23,7 @@ new file mode 100755
 index 0000000000..fb651b5d47
 --- /dev/null
 +++ b/target/linux/airoha/an7581/base-files/etc/uci-defaults/99-custom-defaults
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,72 @@
 +#!/bin/sh
 +# First boot: site defaults on top of the stock configuration.
 +# Edit the values below, they are applied once (a factory reset applies them again).
@@ -38,15 +36,8 @@ index 0000000000..fb651b5d47
 +set network.lan.ip6assign='64'
 +delete network.globals.ula_prefix
 +
-+# WAN: PPPoE over VLAN 10 on the PON port, no separate IPv6 interface. The
-+# username and password are entered on the device.
-+set network.wan_vlan='device'
-+set network.wan_vlan.name='pon0.10'
-+set network.wan_vlan.type='8021q'
-+set network.wan_vlan.ifname='pon0'
-+set network.wan_vlan.vid='10'
-+set network.wan.proto='pppoe'
-+set network.wan.device='pon0.10'
++# WAN: standard Ethernet DHCP, no separate IPv6 interface
++set network.wan.proto='dhcp'
 +delete network.wan6
 +
 +# DHCPv4 pool 100-249 with 30 minute leases; DHCPv6, router advertisements and
@@ -58,17 +49,18 @@ index 0000000000..fb651b5d47
 +set dhcp.lan.ra='disabled'
 +set dhcp.lan.ndp='disabled'
 +
-+# Time: China, 24-hour clock, Aliyun NTP only (not the servers the ISP hands out by DHCP)
-+set system.@system[0].timezone='CST-8'
-+set system.@system[0].zonename='Asia/Shanghai'
++# Time: Moscow, 24-hour clock, pool.ntp.org and msk-ix NTP
++set system.@system[0].timezone='MSK-3'
++set system.@system[0].zonename='Europe/Moscow'
 +set system.@system[0].clock_hourcycle='h23'
 +delete system.ntp.server
-+add_list system.ntp.server='ntp.aliyun.com'
-+add_list system.ntp.server='ntp1.aliyun.com'
-+set system.ntp.use_dhcp='0'
++add_list system.ntp.server='0.openwrt.pool.ntp.org'
++add_list system.ntp.server='1.openwrt.pool.ntp.org'
++add_list system.ntp.server='ntp.msk-ix.ru'
++set system.ntp.use_dhcp='1'
 +
-+# LuCI: Simplified Chinese, Bootstrap theme
-+set luci.main.lang='zh_cn'
++# LuCI: Russian, Bootstrap theme
++set luci.main.lang='ru'
 +set luci.main.mediaurlbase='/luci-static/bootstrap'
 +
 +# SSH only on the LAN side, not on every interface
